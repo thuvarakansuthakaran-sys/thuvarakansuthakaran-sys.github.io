@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulateur — Plans de rémunération IB</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family:"Segoe UI", -apple-system, Arial, sans-serif;
+    background:
+      radial-gradient(ellipse 90% 40% at 85% -5%, rgba(41,211,255,.10), transparent 60%),
+      radial-gradient(ellipse 70% 40% at 0% 105%, rgba(41,211,255,.06), transparent 60%),
+      #070B14;
+    color:#EAF2FB; min-height:100vh; padding:22px 12px 30px;
+  }
+  .wrap { max-width:560px; margin:0 auto; }
+  .kicker { color:#35D6FF; font-size:11px; font-weight:700; letter-spacing:4px; text-transform:uppercase; text-align:center; }
+  h1 { font-size:23px; font-weight:800; text-align:center; margin-top:6px; }
+  .sub { color:#8FA3BD; font-size:12.5px; text-align:center; margin-top:6px; line-height:1.5; }
+  .card {
+    background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+    border:1px solid rgba(148,196,255,.16); border-radius:14px; padding:15px; margin-top:14px;
+  }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  label { display:block; font-size:10px; color:#8FA3BD; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:5px; line-height:1.4; }
+  input, select {
+    background:#0B1226; border:1px solid rgba(41,211,255,.35); border-radius:10px;
+    color:#fff; font-size:17px; font-weight:700; padding:9px 11px; width:100%; outline:none;
+  }
+  select { appearance:none; }
+  input:focus, select:focus { border-color:#35D6FF; box-shadow:0 0 8px rgba(41,211,255,.3); }
+  .btn {
+    display:block; width:100%; margin-top:12px; border:0; cursor:pointer;
+    background:linear-gradient(135deg,#3ADAFF,#0E9FD4); color:#03121C; font-weight:800;
+    font-size:15px; letter-spacing:1px; padding:12px; border-radius:99px;
+    box-shadow:0 0 12px rgba(41,211,255,.35);
+  }
+  .hint { font-size:10.5px; color:#7C90A8; margin-top:8px; line-height:1.5; }
+
+  .plantabs { display:flex; gap:6px; margin-top:16px; flex-wrap:wrap; }
+  .ptab {
+    flex:1 1 30%; text-align:center; padding:9px 4px; border-radius:12px; cursor:pointer; user-select:none;
+    font-size:11px; font-weight:700; line-height:1.3;
+    border:1px solid rgba(148,196,255,.22); color:#9AB0C9; background:rgba(255,255,255,.03);
+  }
+  .ptab .pn { display:block; font-size:9px; font-weight:400; color:#7C90A8; }
+  .ptab.on { background:linear-gradient(135deg,#3ADAFF,#0E9FD4); color:#03121C; border-color:transparent; box-shadow:0 0 10px rgba(41,211,255,.3); }
+  .ptab.on .pn { color:#053040; }
+  section { display:none; }
+  section.on { display:block; }
+
+  .tabs { display:flex; gap:8px; margin-top:14px; }
+  .tab {
+    flex:1; text-align:center; padding:10px 6px; border-radius:99px; cursor:pointer; user-select:none;
+    font-size:12px; font-weight:700; border:1px solid rgba(148,196,255,.22); color:#9AB0C9; background:rgba(255,255,255,.03);
+  }
+  .tab.on { background:linear-gradient(135deg,#3ADAFF,#0E9FD4); color:#03121C; border-color:transparent; box-shadow:0 0 10px rgba(41,211,255,.35); }
+  .modehint { font-size:10.5px; color:#7C90A8; text-align:center; margin-top:7px; line-height:1.5; }
+
+  .investbox {
+    margin-top:14px; border-radius:14px; padding:16px 15px; text-align:center;
+    background:linear-gradient(135deg, rgba(124,231,169,.10), rgba(41,211,255,.06));
+    border:1px solid rgba(124,231,169,.4);
+  }
+  .investbox .t { font-size:10.5px; color:#8FC9A8; text-transform:uppercase; letter-spacing:2px; }
+  .investbox .amt { font-size:30px; font-weight:800; color:#7CE7A9; margin-top:4px; }
+  .investbox .d { font-size:12px; color:#9AB0C9; margin-top:5px; line-height:1.55; }
+  .investbox .d b { color:#EAF2FB; }
+  .avggrid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:12px; }
+  .avg { background:rgba(7,11,20,.45); border:1px solid rgba(124,231,169,.25); border-radius:10px; padding:9px 6px; }
+  .avg .al { font-size:9px; color:#8FC9A8; text-transform:uppercase; letter-spacing:1px; }
+  .avg .av { font-size:15px; font-weight:800; color:#7CE7A9; margin-top:3px; white-space:nowrap; }
+  .investbox.cyanbox2 { background:linear-gradient(135deg, rgba(41,211,255,.10), rgba(41,211,255,.04)); border-color:rgba(41,211,255,.45); }
+  .investbox.cyanbox2 .t { color:#7FC6DE; } .investbox.cyanbox2 .amt { color:#35D6FF; }
+
+  .sumgrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .sum { background:rgba(255,255,255,.03); border:1px solid rgba(148,196,255,.12); border-radius:10px; padding:11px 12px; }
+  .sum .l { font-size:10px; color:#8FA3BD; text-transform:uppercase; letter-spacing:1px; line-height:1.4; }
+  .sum .v { font-size:17px; font-weight:800; margin-top:4px; white-space:nowrap; }
+  .v.white { color:#EAF2FB; } .v.cyan { color:#35D6FF; } .v.gold { color:#D9BA6E; } .v.green { color:#7CE7A9; }
+  .bar { display:flex; height:10px; border-radius:8px; overflow:hidden; margin:12px 0 8px; }
+  .bar .b70 { background:linear-gradient(90deg,#3A4A63,#55688A); }
+  .bar .b25 { background:linear-gradient(90deg,#1DBEF0,#3ADAFF); }
+  .bar .b5 { background:#D9BA6E; }
+  .legend { display:flex; justify-content:space-between; font-size:10px; color:#8FA3BD; }
+  table { width:100%; border-collapse:collapse; margin-top:4px; }
+  th { font-size:9px; color:#8FA3BD; text-transform:uppercase; letter-spacing:.8px; padding:7px 4px;
+       border-bottom:1px solid rgba(148,196,255,.22); text-align:right; }
+  th:first-child { text-align:left; }
+  td { padding:7px 4px; font-size:11.5px; border-bottom:1px solid rgba(148,196,255,.08); text-align:right; white-space:nowrap; }
+  td:first-child { text-align:left; color:#D9BA6E; font-weight:700; }
+  .tbrut { color:#9AB0C9; } .tinv { color:#7CE7A9; font-weight:700; } .tnet { color:#35D6FF; font-weight:600; } .ttrader { color:#D9BA6E; } .tlvl { color:#EAF2FB; }
+
+  .rgrid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:10px; }
+  .rcell { text-align:center; background:rgba(255,255,255,.03); border:1px solid rgba(148,196,255,.14); border-radius:8px; padding:7px 2px; }
+  .rcell.on { background:rgba(41,211,255,.14); border-color:#35D6FF; box-shadow:0 0 6px rgba(41,211,255,.3); }
+  .rcell .n { font-size:9px; color:#8FA3BD; }
+  .rcell .v2 { font-size:12px; font-weight:700; color:#35D6FF; margin-top:2px; }
+  .rcell.off .v2 { color:#5A6B82; }
+
+  .ladder { display:flex; flex-direction:column; gap:5px; margin-top:10px; }
+  .rung { display:flex; align-items:center; gap:8px; }
+  .rung .rate { min-width:44px; text-align:right; font-weight:800; font-size:12px; color:#35D6FF; }
+  .rung .rbar { flex-grow:0; height:20px; border-radius:6px; background:linear-gradient(90deg, rgba(41,211,255,.4), rgba(41,211,255,.1));
+    border:1px solid rgba(41,211,255,.25); display:flex; align-items:center; padding:0 8px; font-size:10.5px; color:#C9D8EA; white-space:nowrap; }
+  .rung.onr .rate { color:#7CE7A9; }
+  .rung.onr .rbar { background:linear-gradient(90deg, rgba(124,231,169,.45), rgba(124,231,169,.12)); border-color:#7CE7A9; box-shadow:0 0 8px rgba(124,231,169,.3); color:#fff; font-weight:700; }
+
+  .chk { display:flex; align-items:center; gap:10px; background:rgba(255,255,255,.03); border:1px solid rgba(148,196,255,.14);
+    border-radius:10px; padding:10px 12px; cursor:pointer; user-select:none; }
+  .chk input { width:18px; height:18px; accent-color:#35D6FF; flex:none; }
+  .chk .ct { font-size:12.5px; font-weight:700; }
+  .chk .cs { font-size:10px; color:#8FA3BD; display:block; font-weight:400; margin-top:1px; }
+
+  .inc { display:flex; align-items:center; gap:12px; background:rgba(255,255,255,.03); border:1px solid rgba(148,196,255,.14);
+    border-radius:12px; padding:12px 13px; margin-top:8px; }
+  .inc .ico { font-size:20px; width:30px; text-align:center; }
+  .inc .mid { flex:1; }
+  .inc .it { font-size:12.5px; font-weight:800; }
+  .inc .ic2 { font-size:10.5px; color:#8FA3BD; margin-top:2px; line-height:1.45; }
+  .inc .val { font-size:14px; font-weight:800; color:#35D6FF; white-space:nowrap; }
+  .inc.top { border-color:rgba(217,186,110,.45); } .inc.top .val { color:#D9BA6E; }
+
+  .warn {
+    border-left:3px solid #D9BA6E; background:rgba(217,186,110,.07); border-radius:0 10px 10px 0;
+    padding:11px 13px; font-size:11px; color:#C9B78A; line-height:1.55; margin-top:14px;
+  }
+  .foot { text-align:center; font-size:10px; color:#66788E; margin-top:16px; line-height:1.6; }
+  .foot a { color:#35D6FF; text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Programme Partenaire IB</div>
+  <h1>Simulateur des 5 plans de rémunération</h1>
+  <div class="sub">AiTech × Sonic AI Strategy × TAG Markets — choisissez un plan pour simuler.</div>
+
+  <div class="plantabs">
+    <div class="ptab on" id="pt1" onclick="setPlan(1)">1. Partage des profits<span class="pn">70 / 25 / 5</span></div>
+    <div class="ptab" id="pt2" onclick="setPlan(2)">2. Commissions / lot<span class="pn">COPYX &amp; MANUAL</span></div>
+    <div class="ptab" id="pt3" onclick="setPlan(3)">3. Revenus CPA<span class="pn">1 % → 7,5 %</span></div>
+    <div class="ptab" id="pt4" onclick="setPlan(4)">4. Pools Leaders<span class="pn">1 $ / lot</span></div>
+    <div class="ptab" id="pt5" onclick="setPlan(5)">5. Récompenses<span class="pn">jusqu'à 1,2 M$</span></div>
+  </div>
+
+  <!-- ================= PLAN 1 ================= -->
+  <section id="plan1" class="on">
+    <div class="card">
+      <div class="grid2">
+        <div><label>Taux moyen par jour (%)</label><input id="rate" type="text" inputmode="decimal" value="0,045"></div>
+        <div><label>Dépôt de départ ($)</label><input id="deposit" type="text" inputmode="decimal" value="250"></div>
+        <div><label>Nombre de mois</label><input id="months" type="number" min="1" max="120" value="12"></div>
+        <div><label>Jours de trading / mois</label><input id="days" type="number" min="1" max="31" value="20"></div>
+      </div>
+      <div class="tabs">
+        <div class="tab on" id="tabC" onclick="setMode('compound')">📈 Intérêts composés</div>
+        <div class="tab" id="tabS" onclick="setMode('simple')">💵 Sans intérêts composés</div>
+      </div>
+      <div class="modehint" id="modehint"></div>
+      <button class="btn" onclick="runP1()">CALCULER</button>
+      <div class="hint">⚠️ Le taux journalier est une hypothèse librement choisie — ni prévision, ni promesse. Une stratégie peut aussi être perdante.</div>
+    </div>
+    <div class="investbox">
+      <div class="t">💰 Ce que reçoit l'investisseur</div>
+      <div class="amt" id="investAmt">—</div>
+      <div class="d" id="investMsg"></div>
+      <div class="avggrid">
+        <div class="avg"><div class="al">☀️ Par jour</div><div class="av" id="avgDay">—</div></div>
+        <div class="avg"><div class="al">📅 Par semaine</div><div class="av" id="avgWeek">—</div></div>
+        <div class="avg"><div class="al">🗓️ Par mois</div><div class="av" id="avgMonth">—</div></div>
+      </div>
+      <div class="d" id="avgNote" style="font-size:10.5px; margin-top:7px;"></div>
+    </div>
+    <div class="card">
+      <div class="sumgrid" id="summary"></div>
+      <div class="bar"><div class="b70" style="width:70%"></div><div class="b25" style="width:25%"></div><div class="b5" style="width:5%"></div></div>
+      <div class="legend"><span>70 % investisseur</span><span>25 % réseau</span><span>5 % trader</span></div>
+    </div>
+    <div class="card">
+      <label style="margin-bottom:8px;">Détail mois par mois</label>
+      <table>
+        <thead><tr><th>Mois</th><th>Gains bruts</th><th>Investisseur 70 %</th><th>Réseau 25 %</th><th>Trader 5 %</th><th>1 niveau 2,5 %</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="hint">« 1 niveau 2,5 % » = la commission d'un partenaire pour <b>un</b> niveau où ces gains sont réalisés (jusqu'à 10 niveaux, sous réserve des critères d'éligibilité).</div>
+    </div>
+  </section>
+
+  <!-- ================= PLAN 2 ================= -->
+  <section id="plan2">
+    <div class="card">
+      <div class="grid2">
+        <div><label>Lots générés / mois</label><input id="p2lots" type="text" inputmode="decimal" value="100"></div>
+        <div><label>Votre niveau</label><select id="p2lvl"></select></div>
+      </div>
+      <div class="tabs">
+        <div class="tab on" id="p2tabC" onclick="setP2('copyx')">COPYX — 10 niveaux</div>
+        <div class="tab" id="p2tabM" onclick="setP2('manual')">MANUAL — 5 niveaux</div>
+      </div>
+      <button class="btn" onclick="runP2()">CALCULER</button>
+      <div class="hint">Saisissez le volume de lots tradés à ce niveau de votre réseau sur un mois (hypothèse librement choisie).</div>
+    </div>
+    <div class="investbox cyanbox2">
+      <div class="t">💸 Votre commission mensuelle simulée</div>
+      <div class="amt" id="p2amt">—</div>
+      <div class="d" id="p2msg"></div>
+    </div>
+    <div class="card">
+      <label>Barème par lot — niveau sélectionné en surbrillance</label>
+      <div class="rgrid" id="p2grid"></div>
+      <div class="hint" id="p2total"></div>
+    </div>
+  </section>
+
+  <!-- ================= PLAN 3 ================= -->
+  <section id="plan3">
+    <div class="card">
+      <div class="grid2">
+        <div><label>Nouveaux dépôts du mois ($)</label><input id="p3vol" type="text" inputmode="decimal" value="50000"></div>
+        <div><label>Type de volume</label>
+          <select id="p3type">
+            <option value="team">Volume d'équipe (après règle 50 %)</option>
+            <option value="direct">Dépôts directs Niveau 1</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn" onclick="runP3()">CALCULER</button>
+      <div class="hint">Le CPA s'applique aux <b>nouveaux dépôts du mois calendaire</b> — pas au capital déjà en place. Les paliers d'équipe sont soumis à la règle des 50 %.</div>
+    </div>
+    <div class="investbox cyanbox2">
+      <div class="t">🏦 Commission CPA mensuelle simulée</div>
+      <div class="amt" id="p3amt">—</div>
+      <div class="d" id="p3msg"></div>
+    </div>
+    <div class="card">
+      <label>Barème CPA — palier atteint en surbrillance</label>
+      <div class="ladder" id="p3ladder"></div>
+    </div>
+  </section>
+
+  <!-- ================= PLAN 4 ================= -->
+  <section id="plan4">
+    <div class="card">
+      <div><label>Lots de l'ensemble du réseau / mois</label><input id="p4lots" type="text" inputmode="decimal" value="500"></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;">
+        <label class="chk"><input type="checkbox" id="p4pl1" checked>
+          <span><span class="ct">Pool Leader 1</span><span class="cs">500 000 $ de dépôts d'équipe · ligne max 250 k$</span></span></label>
+        <label class="chk"><input type="checkbox" id="p4pl2">
+          <span><span class="ct">Pool Leader 2</span><span class="cs">1 000 000 $ de dépôts d'équipe · ligne max 500 k$</span></span></label>
+      </div>
+      <button class="btn" onclick="runP4()">CALCULER</button>
+      <div class="hint">Cochez les pools pour lesquels la qualification est atteinte. Les qualifications sont <b>recalculées chaque mois calendaire</b> (dépôts comptés après la règle des 50 %). Jusqu'à 10 parts — 1 000 000 $ chacune (Pool Leader 2).</div>
+    </div>
+    <div class="investbox cyanbox2">
+      <div class="t">🏆 Revenu Pools simulé</div>
+      <div class="amt" id="p4amt">—</div>
+      <div class="d" id="p4msg"></div>
+    </div>
+  </section>
+
+  <!-- ================= PLAN 5 ================= -->
+  <section id="plan5">
+    <div class="card">
+      <label>Récompenses d'étapes — pas de calcul, des jalons à atteindre</label>
+      <div class="inc"><div class="ico">✈️</div><div class="mid"><div class="it">VOYAGE</div>
+        <div class="ic2">50 000 $ de dépôts d'équipe pendant 3 mois consécutifs · une fois par an</div></div>
+        <div class="val">2 000 $</div></div>
+      <div class="inc"><div class="ico">⌚</div><div class="mid"><div class="it">ROLEX LUXE</div>
+        <div class="ic2">Pool Leader 1 pendant 2 mois consécutifs · récompense unique</div></div>
+        <div class="val">jusqu'à 15 000 $</div></div>
+      <div class="inc"><div class="ico">👑</div><div class="mid"><div class="it">ROLEX PREMIUM</div>
+        <div class="ic2">Pool Leader 2 pendant 2 mois consécutifs · récompense unique</div></div>
+        <div class="val">jusqu'à 25 000 $</div></div>
+      <div class="inc top"><div class="ico">🏠</div><div class="mid"><div class="it">MAISON FAMILIALE</div>
+        <div class="ic2">Pool Leader 2 · minimum 3 parts · pendant 6 mois consécutifs</div></div>
+        <div class="val">jusqu'à 1 200 000 $</div></div>
+      <div class="hint">Volumes comptés après application de la règle des 50 %. Incitations soumises aux critères du programme, réservées aux partenaires qualifiés — jamais garanties.</div>
+    </div>
+  </section>
+
+  <div class="warn"><b>Exemple pédagogique — illustration non contractuelle.</b> Aucun revenu n'est garanti. Le trading comporte un risque de perte en capital et les performances passées ne garantissent pas les résultats futurs. Commissions, paliers et récompenses appliqués selon les conditions du Programme Partenaire IB AiTech × TAG Markets, sous réserve des critères d'éligibilité.</div>
+
+  <div class="foot">Programme Partenaire IB — AiTech × Sonic AI Strategy × TAG Markets<br>
+  Simulateur complet : <a href="https://objectifacs.github.io/copy-trading-mensuel/">objectifacs.github.io/copy-trading-mensuel</a></div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const pf = v => { const n = parseFloat(String(v).replace(/\s/g,'').replace(/\$/g,'').replace(/,/g,'.')); return isNaN(n) ? 0 : n; };
+  const fmt = n => n.toLocaleString('fr-FR', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' $';
+  const fmt0 = n => n.toLocaleString('fr-FR') + ' $';
+
+  /* ---------- navigation plans ---------- */
+  function setPlan(p) {
+    for (let i = 1; i <= 5; i++) {
+      $('pt' + i).classList.toggle('on', i === p);
+      $('plan' + i).classList.toggle('on', i === p);
+    }
+  }
+
+  /* ---------- PLAN 1 ---------- */
+  let mode = 'compound';
+  const HINTS = {
+    compound: "Les gains nets restent sur le compte et sont réinvestis chaque jour (balance amplifiée ×24) — comme dans le simulateur en ligne.",
+    simple: "Les gains nets sont retirés au fur et à mesure : la balance reste constante, les gains sont identiques chaque mois."
+  };
+  function setMode(m) {
+    mode = m;
+    $('tabC').classList.toggle('on', m === 'compound');
+    $('tabS').classList.toggle('on', m === 'simple');
+    runP1();
+  }
+  function runP1() {
+    const rate = pf($('rate').value) / 100;
+    const depositStart = pf($('deposit').value);
+    const months = Math.max(1, parseInt($('months').value, 10) || 12);
+    const days = Math.max(1, parseInt($('days').value, 10) || 20);
+    $('modehint').textContent = HINTS[mode];
+    let balance = depositStart * 24, totalBrut = 0, totalNet = 0, rows = '';
+    for (let m = 1; m <= months; m++) {
+      let mBrut = 0, mNet = 0;
+      for (let d = 0; d < days; d++) {
+        const brut = balance * rate, net = brut * 0.70;
+        if (mode === 'compound') balance += net * 24;
+        mBrut += brut; mNet += net;
+      }
+      totalBrut += mBrut; totalNet += mNet;
+      rows += `<tr><td>Mois ${m}</td><td class="tbrut">${fmt(mBrut)}</td><td class="tinv">${fmt(mNet)}</td>
+        <td class="tnet">${fmt(mBrut*0.25)}</td><td class="ttrader">${fmt(mBrut*0.05)}</td><td class="tlvl">${fmt(mBrut*0.025)}</td></tr>`;
+    }
+    $('tbody').innerHTML = rows;
+    const perMonth = totalNet / months;
+    const perDay = totalNet / (months * days);
+    const perWeek = perDay * (days / 4);
+    $('investAmt').textContent = fmt(totalNet);
+    $('investMsg').innerHTML = mode === 'compound'
+      ? `nets cumulés sur <b>${months} mois</b> pour un dépôt de <b>${fmt(depositStart)}</b>, soit <b>70 %</b> des gains bruts simulés — gains réinvestis (intérêts composés).`
+      : `nets sur <b>${months} mois</b> pour un dépôt de <b>${fmt(depositStart)}</b>, soit <b>70 %</b> des gains bruts simulés — gains retirés au fur et à mesure, sans réinvestissement.`;
+    $('avgDay').textContent = fmt(perDay);
+    $('avgWeek').textContent = fmt(perWeek);
+    $('avgMonth').textContent = fmt(perMonth);
+    $('avgNote').innerHTML = mode === 'compound'
+      ? `Moyennes sur la période (${days} jours de trading/mois) — avec les intérêts composés, les premiers mois sont en dessous de la moyenne et les derniers au-dessus (voir tableau).`
+      : `Gains constants (${days} jours de trading/mois, semaine = ${(days/4).toLocaleString('fr-FR')} jours) : chaque jour, semaine et mois est identique.`;
+    $('summary').innerHTML = `
+      <div class="sum"><div class="l">Gains bruts cumulés</div><div class="v white">${fmt(totalBrut)}</div></div>
+      <div class="sum"><div class="l">Investisseur (70 %)</div><div class="v green">${fmt(totalNet)}</div></div>
+      <div class="sum"><div class="l">Réseau partenaire (25 %)</div><div class="v cyan">${fmt(totalBrut*0.25)}</div></div>
+      <div class="sum"><div class="l">Trader / stratégie (5 %)</div><div class="v gold">${fmt(totalBrut*0.05)}</div></div>
+      <div class="sum"><div class="l">Commission 1 niveau (2,5 %)</div><div class="v cyan">${fmt(totalBrut*0.025)}</div></div>
+      <div class="sum"><div class="l">Balance amplifiée TM finale</div><div class="v white">${fmt(balance)}</div></div>`;
+  }
+
+  /* ---------- PLAN 2 ---------- */
+  const SCALES = {
+    copyx:  { name:'COPYX',  rates:[2.00,1.50,1.00,1.00,0.50,0.50,0.50,0.50,0.50,0.50] },
+    manual: { name:'MANUAL', rates:[5.00,2.00,1.00,0.50,0.50] }
+  };
+  let p2scale = 'copyx';
+  function setP2(s) {
+    p2scale = s;
+    $('p2tabC').classList.toggle('on', s === 'copyx');
+    $('p2tabM').classList.toggle('on', s === 'manual');
+    fillP2Lvls();
+    runP2();
+  }
+  function fillP2Lvls() {
+    const n = SCALES[p2scale].rates.length;
+    const cur = Math.min(parseInt($('p2lvl').value || 1, 10), n);
+    let o = '';
+    for (let i = 1; i <= n; i++) o += `<option value="${i}" ${i===cur?'selected':''}>Niveau ${i}</option>`;
+    $('p2lvl').innerHTML = o;
+  }
+  function runP2() {
+    const lots = pf($('p2lots').value);
+    const sc = SCALES[p2scale];
+    const lvl = Math.min(parseInt($('p2lvl').value, 10) || 1, sc.rates.length);
+    const rate = sc.rates[lvl - 1];
+    const com = lots * rate;
+    $('p2amt').textContent = fmt(com);
+    $('p2msg').innerHTML = `<b>${lots.toLocaleString('fr-FR')} lots</b> × <b>${rate.toFixed(2).replace('.',',')} $</b> (barème ${sc.name}, niveau ${lvl}). Hypothèse mensuelle librement choisie — montant non garanti.`;
+    let g = '';
+    sc.rates.forEach((r, i) => {
+      g += `<div class="rcell ${i === lvl-1 ? 'on' : 'off'}"><div class="n">Niv. ${i+1}</div><div class="v2">${r.toFixed(2).replace('.',',')} $</div></div>`;
+    });
+    $('p2grid').innerHTML = g;
+    const tot = sc.rates.reduce((a,b) => a+b, 0);
+    $('p2total').innerHTML = p2scale === 'copyx'
+      ? `Total distribué sur les 10 niveaux COPYX : <b>8,50 $/lot</b> — réparti sur le réseau, pas versé à une seule personne.`
+      : `Barème MANUAL sur 5 niveaux — réparti sur le réseau, pas versé à une seule personne.`;
+  }
+
+  /* ---------- PLAN 3 ---------- */
+  const CPA = [
+    { th:10000,    rate:1.0, base:'Dépôts directs (Niveau 1)' },
+    { th:50000,    rate:2.0, base:"Volume d'équipe" },
+    { th:200000,   rate:3.5, base:"Volume d'équipe" },
+    { th:1000000,  rate:5.0, base:"Volume d'équipe" },
+    { th:3500000,  rate:5.5, base:"Volume d'équipe" },
+    { th:7500000,  rate:6.0, base:"Volume d'équipe" },
+    { th:15000000, rate:6.5, base:"Volume d'équipe" },
+    { th:25000000, rate:7.0, base:"Volume d'équipe" },
+    { th:40000000, rate:7.5, base:"Volume d'équipe" }
+  ];
+  function runP3() {
+    const vol = pf($('p3vol').value);
+    const type = $('p3type').value;
+    let tier = -1;
+    if (type === 'direct') {
+      if (vol >= 10000) tier = 0;
+    } else {
+      for (let i = CPA.length - 1; i >= 0; i--) { if (vol >= CPA[i].th) { tier = i; break; } }
+    }
+    const rate = tier >= 0 ? CPA[tier].rate : 0;
+    const com = vol * rate / 100;
+    $('p3amt').textContent = tier >= 0 ? fmt(com) : '0,00 $';
+    $('p3msg').innerHTML = tier >= 0
+      ? `<b>${rate.toString().replace('.',',')} %</b> × ${fmt0(vol)} de nouveaux dépôts (${CPA[tier].base}). Sous réserve des critères de qualification et de la règle des 50 %.`
+      : `Palier non atteint : le CPA démarre à <b>10 000 $</b> de nouveaux dépôts sur le mois (1 %).`;
+    let l = '';
+    CPA.forEach((t, i) => {
+      const w = 36 + i * 7.2;
+      l += `<div class="rung ${i === tier ? 'onr' : ''}"><div class="rate">${t.rate.toString().replace('.',',')} %</div>
+        <div class="rbar" style="width:${w}%;">${t.th.toLocaleString('fr-FR')} $+ &nbsp;<span style="color:#8FA3BD;font-size:9.5px;">${t.base}</span></div></div>`;
+    });
+    $('p3ladder').innerHTML = l;
+  }
+
+  /* ---------- PLAN 4 ---------- */
+  function runP4() {
+    const lots = pf($('p4lots').value);
+    const p1 = $('p4pl1').checked, p2 = $('p4pl2').checked;
+    const pools = (p1 ? 1 : 0) + (p2 ? 1 : 0);
+    const com = lots * pools;
+    $('p4amt').textContent = fmt(com);
+    $('p4msg').innerHTML = pools
+      ? `<b>${lots.toLocaleString('fr-FR')} lots</b> × <b>1 $</b> × <b>${pools} pool${pools>1?'s':''}</b> qualifié${pools>1?'s':''}. Qualification mensuelle, dépôts comptés après la règle des 50 %.`
+      : `Aucun pool coché : la qualification Pool Leader 1 démarre à <b>500 000 $</b> de dépôts d'équipe sur le mois.`;
+  }
+
+  /* ---------- init ---------- */
+  fillP2Lvls();
+  runP1(); runP2(); runP3(); runP4();
+  const h = location.hash;
+  if (h.startsWith('#plan')) { const n = parseInt(h.slice(5), 10); if (n >= 1 && n <= 5) setPlan(n); }
+  else if (h === '#simple') setMode('simple');
+</script>
+</body>
+</html>
