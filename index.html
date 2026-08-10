@@ -208,6 +208,22 @@
     </div>
 
     <div class="card">
+      <label>💵 Répartition d'un résultat de trade</label>
+      <div class="hint" style="margin-top:2px; margin-bottom:8px;">Entrez le montant d'un trade (celui du jour, par exemple) et voyez immédiatement sa répartition journalière.</div>
+      <div class="grid2" style="align-items:end;">
+        <div><label>Montant du trade ($)</label><input id="splitAmt" type="text" inputmode="decimal" value="177,37" oninput="runSplit()"></div>
+        <div>
+          <div class="viewtabs">
+            <div class="vtab on" id="stBrut" onclick="setSplitKind('brut')">Brut (MT5)</div>
+            <div class="vtab" id="stNet" onclick="setSplitKind('net')">Net reçu</div>
+          </div>
+        </div>
+      </div>
+      <div class="sumgrid" id="splitOut" style="margin-top:10px;"></div>
+      <div class="hint" id="splitNote"></div>
+    </div>
+
+    <div class="card">
       <label>📋 Vos résultats de trade réels (MT5)</label>
       <div class="hint" style="margin-top:2px; margin-bottom:8px;">Collez vos résultats journaliers depuis l'historique MetaTrader 5 — <b>un montant par ligne</b> (pertes avec un signe −). Les valeurs pré-remplies sont un exemple : remplacez-les par les vôtres.</div>
       <textarea id="realTrades">177,37
@@ -415,6 +431,29 @@
       <div class="sum"><div class="l">Balance amplifiée TM finale</div><div class="v white">${fmt(balance)}</div></div>`;
   }
 
+  /* ---------- répartition d'un trade ---------- */
+  let splitKind = 'brut';
+  function setSplitKind(k) {
+    splitKind = k;
+    $('stBrut').classList.toggle('on', k === 'brut');
+    $('stNet').classList.toggle('on', k === 'net');
+    runSplit();
+  }
+  function runSplit() {
+    const amt = pf($('splitAmt').value);
+    const brut = splitKind === 'brut' ? amt : amt / 0.70;
+    $('splitOut').innerHTML = `
+      <div class="sum"><div class="l">Gain brut du jour</div><div class="v white">${fmt(brut)}</div></div>
+      <div class="sum"><div class="l">Investisseur (70 %)</div><div class="v green">${fmt(brut*0.70)}</div></div>
+      <div class="sum"><div class="l">Réseau partenaire (25 %)</div><div class="v cyan">${fmt(brut*0.25)}</div></div>
+      <div class="sum"><div class="l">Trader / stratégie (5 %)</div><div class="v gold">${fmt(brut*0.05)}</div></div>
+      <div class="sum"><div class="l">Commission 1 niveau (2,5 %)</div><div class="v cyan">${fmt(brut*0.025)}</div></div>
+      <div class="sum"><div class="l">Prélèvement total (30 %)</div><div class="v white">${fmt(brut*0.30)}</div></div>`;
+    $('splitNote').innerHTML = splitKind === 'brut'
+      ? `Montant saisi = résultat <b>brut</b> affiché dans MT5 → les 30 % (réseau + trader) sont déduits pour obtenir la part investisseur.`
+      : `Montant saisi = <b>net encaissé</b> par l'investisseur (70 %) → le brut et les parts réseau/trader sont recalculés à partir de ce net.`;
+  }
+
   /* ---------- résultats réels MT5 ---------- */
   let realAvgRate = null;
   function analyzeReal() {
@@ -543,6 +582,7 @@
   fillP2Lvls();
   runP1(); runP2(); runP3(); runP4();
   analyzeReal();
+  runSplit();
   const h = location.hash;
   if (h.startsWith('#plan')) { const n = parseInt(h.slice(5), 10); if (n >= 1 && n <= 5) setPlan(n); }
   else if (h === '#simple') setMode('simple');
