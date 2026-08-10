@@ -126,6 +126,19 @@
     border-left:3px solid #D9BA6E; background:rgba(217,186,110,.07); border-radius:0 10px 10px 0;
     padding:11px 13px; font-size:11px; color:#C9B78A; line-height:1.55; margin-top:14px;
   }
+  .viewtabs { display:flex; gap:6px; }
+  .vtab { padding:6px 14px; border-radius:99px; cursor:pointer; user-select:none; font-size:11px; font-weight:700;
+    border:1px solid rgba(148,196,255,.22); color:#9AB0C9; background:rgba(255,255,255,.03); }
+  .vtab.on { background:linear-gradient(135deg,#3ADAFF,#0E9FD4); color:#03121C; border-color:transparent; }
+  .scrollwrap { max-height:430px; overflow-y:auto; border-radius:8px; }
+  .scrollwrap::-webkit-scrollbar { width:6px; }
+  .scrollwrap::-webkit-scrollbar-thumb { background:rgba(41,211,255,.3); border-radius:3px; }
+  textarea {
+    background:#0B1226; border:1px solid rgba(41,211,255,.35); border-radius:10px;
+    color:#fff; font-size:14px; font-weight:600; padding:9px 11px; width:100%; outline:none;
+    min-height:120px; resize:vertical; font-family:Consolas, monospace; line-height:1.6;
+  }
+  textarea:focus { border-color:#35D6FF; box-shadow:0 0 8px rgba(41,211,255,.3); }
   .foot { text-align:center; font-size:10px; color:#66788E; margin-top:16px; line-height:1.6; }
   .foot a { color:#35D6FF; text-decoration:none; }
 </style>
@@ -178,12 +191,50 @@
       <div class="legend"><span>70 % investisseur</span><span>25 % réseau</span><span>5 % trader</span></div>
     </div>
     <div class="card">
-      <label style="margin-bottom:8px;">Détail mois par mois</label>
-      <table>
-        <thead><tr><th>Mois</th><th>Gains bruts</th><th>Investisseur 70 %</th><th>Réseau 25 %</th><th>Trader 5 %</th><th>1 niveau 2,5 %</th></tr></thead>
-        <tbody id="tbody"></tbody>
-      </table>
-      <div class="hint">« 1 niveau 2,5 % » = la commission d'un partenaire pour <b>un</b> niveau où ces gains sont réalisés (jusqu'à 10 niveaux, sous réserve des critères d'éligibilité).</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <label style="margin-bottom:0;">Détail de la simulation</label>
+        <div class="viewtabs">
+          <div class="vtab on" id="vtabM" onclick="setView('month')">Par mois</div>
+          <div class="vtab" id="vtabD" onclick="setView('day')">Par jour</div>
+        </div>
+      </div>
+      <div class="scrollwrap" style="margin-top:8px;">
+        <table>
+          <thead><tr><th id="thPeriod">Mois</th><th>Gains bruts</th><th>Investisseur 70 %</th><th>Réseau 25 %</th><th>Trader 5 %</th><th>1 niveau 2,5 %</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="hint">« 1 niveau 2,5 % » = la commission d'un partenaire pour <b>un</b> niveau où ces gains sont réalisés (jusqu'à 10 niveaux, sous réserve des critères d'éligibilité). La vue « Par jour » montre l'effet des intérêts composés jour après jour.</div>
+    </div>
+
+    <div class="card">
+      <label>📋 Vos résultats de trade réels (MT5)</label>
+      <div class="hint" style="margin-top:2px; margin-bottom:8px;">Collez vos résultats journaliers depuis l'historique MetaTrader 5 — <b>un montant par ligne</b> (pertes avec un signe −). Les valeurs pré-remplies sont un exemple : remplacez-les par les vôtres.</div>
+      <textarea id="realTrades">177,37
+204,37
+100,75
+-142,43
+151,11
+121,55
+43,81
+208,02
+176,64</textarea>
+      <div class="grid2" style="margin-top:10px; align-items:end;">
+        <div><label>Balance amplifiée du compte ($)</label><input id="realBal" type="text" inputmode="decimal" value="480000"></div>
+        <div><button class="btn" style="margin-top:0;" onclick="analyzeReal()">ANALYSER</button></div>
+      </div>
+      <div class="investbox cyanbox2" id="realBox" style="display:none;">
+        <div class="t">📊 Répartition réelle de vos résultats</div>
+        <div class="amt" id="realAmt">—</div>
+        <div class="d" id="realMsg"></div>
+        <div class="avggrid">
+          <div class="avg"><div class="al">Investisseur 70 %</div><div class="av" id="realInv">—</div></div>
+          <div class="avg"><div class="al">Réseau 25 %</div><div class="av" id="realNet">—</div></div>
+          <div class="avg"><div class="al">1 niveau 2,5 %</div><div class="av" id="realLvl">—</div></div>
+        </div>
+        <div class="d" id="realRate" style="margin-top:8px;"></div>
+        <button class="btn" style="font-size:12px; padding:9px;" onclick="useRealRate()">📈 UTILISER CE TAUX RÉEL DANS LA SIMULATION</button>
+      </div>
     </div>
   </section>
 
@@ -305,11 +356,20 @@
     compound: "Les gains nets restent sur le compte et sont réinvestis chaque jour (balance amplifiée ×24) — comme dans le simulateur en ligne.",
     simple: "Les gains nets sont retirés au fur et à mesure : la balance reste constante, les gains sont identiques chaque mois."
   };
+  let p1view = 'month';
+  let monthRows = '', dayRows = '';
   function setMode(m) {
     mode = m;
     $('tabC').classList.toggle('on', m === 'compound');
     $('tabS').classList.toggle('on', m === 'simple');
     runP1();
+  }
+  function setView(v) {
+    p1view = v;
+    $('vtabM').classList.toggle('on', v === 'month');
+    $('vtabD').classList.toggle('on', v === 'day');
+    $('thPeriod').textContent = v === 'month' ? 'Mois' : 'Jour';
+    $('tbody').innerHTML = v === 'month' ? monthRows : dayRows;
   }
   function runP1() {
     const rate = pf($('rate').value) / 100;
@@ -317,19 +377,22 @@
     const months = Math.max(1, parseInt($('months').value, 10) || 12);
     const days = Math.max(1, parseInt($('days').value, 10) || 20);
     $('modehint').textContent = HINTS[mode];
-    let balance = depositStart * 24, totalBrut = 0, totalNet = 0, rows = '';
+    let balance = depositStart * 24, totalBrut = 0, totalNet = 0;
+    monthRows = ''; dayRows = '';
     for (let m = 1; m <= months; m++) {
       let mBrut = 0, mNet = 0;
-      for (let d = 0; d < days; d++) {
+      for (let d = 1; d <= days; d++) {
         const brut = balance * rate, net = brut * 0.70;
         if (mode === 'compound') balance += net * 24;
         mBrut += brut; mNet += net;
+        dayRows += `<tr><td>M${m} · J${d}</td><td class="tbrut">${fmt(brut)}</td><td class="tinv">${fmt(net)}</td>
+          <td class="tnet">${fmt(brut*0.25)}</td><td class="ttrader">${fmt(brut*0.05)}</td><td class="tlvl">${fmt(brut*0.025)}</td></tr>`;
       }
       totalBrut += mBrut; totalNet += mNet;
-      rows += `<tr><td>Mois ${m}</td><td class="tbrut">${fmt(mBrut)}</td><td class="tinv">${fmt(mNet)}</td>
+      monthRows += `<tr><td>Mois ${m}</td><td class="tbrut">${fmt(mBrut)}</td><td class="tinv">${fmt(mNet)}</td>
         <td class="tnet">${fmt(mBrut*0.25)}</td><td class="ttrader">${fmt(mBrut*0.05)}</td><td class="tlvl">${fmt(mBrut*0.025)}</td></tr>`;
     }
-    $('tbody').innerHTML = rows;
+    $('tbody').innerHTML = p1view === 'month' ? monthRows : dayRows;
     const perMonth = totalNet / months;
     const perDay = totalNet / (months * days);
     const perWeek = perDay * (days / 4);
@@ -350,6 +413,43 @@
       <div class="sum"><div class="l">Trader / stratégie (5 %)</div><div class="v gold">${fmt(totalBrut*0.05)}</div></div>
       <div class="sum"><div class="l">Commission 1 niveau (2,5 %)</div><div class="v cyan">${fmt(totalBrut*0.025)}</div></div>
       <div class="sum"><div class="l">Balance amplifiée TM finale</div><div class="v white">${fmt(balance)}</div></div>`;
+  }
+
+  /* ---------- résultats réels MT5 ---------- */
+  let realAvgRate = null;
+  function analyzeReal() {
+    const lines = $('realTrades').value.split(/\r?\n/);
+    const vals = [];
+    for (const line of lines) {
+      const t = line.replace(/\s/g,'').replace(/\$/g,'').replace(/,/g,'.');
+      if (!t) continue;
+      const n = parseFloat(t);
+      if (!isNaN(n)) vals.push(n);
+    }
+    if (!vals.length) { $('realBox').style.display = 'none'; return; }
+    const total = vals.reduce((a,b) => a+b, 0);
+    const wins = vals.filter(v => v > 0).length;
+    const avg = total / vals.length;
+    const bal = pf($('realBal').value);
+    $('realBox').style.display = '';
+    $('realAmt').textContent = fmt(total);
+    $('realMsg').innerHTML = `de gains bruts sur <b>${vals.length} jour${vals.length>1?'s':''} de trading</b> (${wins} gagnant${wins>1?'s':''}, ${vals.length-wins} perdant${vals.length-wins>1?'s':''}) — moyenne <b>${fmt(avg)}/jour</b>.`;
+    $('realInv').textContent = fmt(total * 0.70);
+    $('realNet').textContent = fmt(total * 0.25);
+    $('realLvl').textContent = fmt(total * 0.025);
+    if (bal > 0) {
+      realAvgRate = avg / bal * 100;
+      $('realRate').innerHTML = `Taux journalier moyen constaté : <b>${realAvgRate.toLocaleString('fr-FR',{maximumFractionDigits:4})} %</b> de la balance amplifiée (${fmt0(bal)}). Résultats passés — aucune garantie pour l'avenir.`;
+    } else {
+      realAvgRate = null;
+      $('realRate').innerHTML = `Renseignez la balance amplifiée pour calculer le taux journalier moyen constaté.`;
+    }
+  }
+  function useRealRate() {
+    if (realAvgRate === null) { analyzeReal(); if (realAvgRate === null) return; }
+    $('rate').value = realAvgRate.toLocaleString('fr-FR', {maximumFractionDigits:4});
+    runP1();
+    window.scrollTo({top:0, behavior:'smooth'});
   }
 
   /* ---------- PLAN 2 ---------- */
@@ -442,9 +542,11 @@
   /* ---------- init ---------- */
   fillP2Lvls();
   runP1(); runP2(); runP3(); runP4();
+  analyzeReal();
   const h = location.hash;
   if (h.startsWith('#plan')) { const n = parseInt(h.slice(5), 10); if (n >= 1 && n <= 5) setPlan(n); }
   else if (h === '#simple') setMode('simple');
+  else if (h === '#jour') setView('day');
 </script>
 </body>
 </html>
